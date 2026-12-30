@@ -45,6 +45,8 @@ th,td{padding:7px 0;border-bottom:1px solid var(--grid)}
 .apps td b{font-weight:600}.apps td{white-space:nowrap}.apps td:first-child{white-space:normal}
 .more{font:inherit;font-size:14px;margin-top:10px;padding:5px 0;border:0;background:none;color:var(--s1);cursor:pointer}
 a{color:var(--s1)}
+.side{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.ghost{font:inherit;font-size:14px;padding:5px 14px;border:1px solid var(--ink2);border-radius:8px;background:none;color:var(--ink);cursor:pointer}
 .update{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:18px 0 0}.update[hidden]{display:none}
 .act{font:inherit;font-weight:600;padding:8px 18px;border:0;border-radius:8px;background:#1b64be;color:#fff;cursor:pointer;white-space:nowrap}.act:disabled{opacity:.6;cursor:default}
 td,th{padding-inline-end:16px;vertical-align:top}td .muted{display:block}
@@ -55,7 +57,8 @@ summary{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body><main>
-<header><h1>איכות האינטרנט שלי</h1><div id="live" role="status"></div></header>
+<header><h1>איכות האינטרנט שלי</h1><div class="side"><div id="live" role="status"></div><button type="button" class="ghost" id="pause" hidden></button></div></header>
+<div class="muted" id="paused" role="status"></div>
 <div class="card update" id="update" hidden><div><b>יש גרסה חדשה</b><div class="muted" id="upnotes"></div></div><button type="button" class="act" id="upgo">עדכן עכשיו</button></div>
 <div class="ranges" id="ranges" role="group" aria-label="טווח זמן"></div>
 <section class="card top">
@@ -158,6 +161,9 @@ function drawWeak(d){
     w.apps.length?el('span',{},...w.apps.map(a=>el('div',{},'\u2068'+a.name+'\u2069: '+size(a.bytes)+(a.times>=2?', פי '+num(a.times,a.times<10?1:0)+' מהרגיל':'')))):'–']))));
 }
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'X-Monitor':'1'},body:body?JSON.stringify(body):''});const j=await r.json();if(!r.ok)throw Error(j.error||'');return j}
+function drawPause(){const p=data.paused_until,b=$('pause');b.hidden=!(data.speed_every>0);b.textContent=p?'חדש בדיקות מהירות':'השהה בדיקות מהירות';
+  $('paused').textContent=p?'בדיקות המהירות מושהות עד '+fmt(p,hm)+'. שאר המדידות ממשיכות.':''}
+$('pause').onclick=async()=>{const b=$('pause');b.disabled=true;try{data.paused_until=(await post('/api/pause',{on:!data.paused_until})).until;drawPause()}catch(e){$('paused').textContent='הפעולה נכשלה. נסה שוב.'}b.disabled=false};
 function drawUpdate(){const u=data.update;$('ver').textContent='גרסה '+data.version+'.';$('update').hidden=!u.version;$('upnotes').textContent=u.notes||''}
 $('check').onclick=async()=>{$('checked').textContent='בודק';try{const j=await post('/api/check');data.update=j.update;drawUpdate();$('checked').textContent=!j.ok?'לא הצלחתי להגיע ל-GitHub. נסה שוב מאוחר יותר.':j.update.version?'יש גרסה חדשה, הכפתור למעלה.':'יש לך את הגרסה האחרונה.'}catch(e){$('checked').textContent='הבדיקה נכשלה.'}};
 $('upgo').onclick=async()=>{const b=$('upgo');b.disabled=true;b.textContent='מעדכן';
@@ -183,7 +189,7 @@ function draw(){
   chart($('c1'),{...c,max:100,series:[{name:'ציון',color:'s1',pts:P(1)}]});
   chart($('c2'),{...c,series:[{name:'זמן תגובה',color:'s1',pts:P(2)}]});
   chart($('c3'),{...c,gap:d.speed_every*60*2.5,dots:true,series:[{name:'הורדה',color:'s1',pts:d.speed.filter(p=>p[1]!=null).map(p=>[p[0],p[1]])},{name:'העלאה',color:'s2',pts:d.speed.filter(p=>p[2]!=null).map(p=>[p[0],p[2]])}]});
-  drawApps(d.apps);drawServers(d);drawWeak(d);drawUpdate();
+  drawApps(d.apps);drawServers(d);drawWeak(d);drawPause();drawUpdate();
   $('outs').replaceChildren(d.outages.length?table(['התחיל','נמשך','איפה התקלה'],d.outages.map(o=>[when(o[0]),o[3]?'עדיין מנותק':dur(o[1]-o[0]),o[2]])):el('div',{class:'muted'},'לא היו ניתוקים בטווח הזה.'));
   $('table').replaceChildren(table(['זמן','ציון','זמן תגובה','תנודתיות','אבדו'],[...d.points].reverse().map(p=>[when(p[0]),num(p[1]),num(p[2],1),num(p[3],1),num(p[4],2)+'%'])),
     el('p',{class:'muted'},'בדיקות מהירות'),table(['זמן','הורדה','העלאה'],[...d.speed].reverse().map(p=>[when(p[0]),num(p[1],1),num(p[2],1)])));

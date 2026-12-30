@@ -35,6 +35,7 @@ WIN = sys.platform == "win32"
 NO_WINDOW = 0x08000000 if WIN else 0
 PORTS = range(8777, 8787)
 KEEP_DAYS = 400
+PAUSE_HOURS = 4      # השהיית בדיקות המהירות מתבטלת לבד, כדי שלא יישכח
 
 
 def read_version(folder):
@@ -49,7 +50,7 @@ VERSION = read_version(HERE)
 
 DEFAULTS = {
     "probe_seconds": 2,          # כל כמה שניות נשלחת בדיקה קטנה
-    "speed_test_minutes": 60,    # כל כמה דקות נמדדת מהירות. 0 = בלי בדיקות מהירות
+    "speed_test_minutes": 180,   # כל כמה דקות נמדדת מהירות. 0 = בלי בדיקות מהירות
     "apps_every_minutes": 5,     # כל כמה דקות מתעדכנת רשימת האפליקציות. 0 = כבוי
     "targets": ["1.1.1.1:443", "8.8.8.8:443", "9.9.9.9:443"],
     "speed_server": "https://speed.cloudflare.com",
@@ -441,6 +442,7 @@ class Monitor:
         self.online = None
         self.last_latency = None
         self.speed_running = False
+        self.paused_until = self.load_pause()
         self.apps = {"state": "loading", "ranges": {}, "profile": None, "at": None}
         self.base = self.base_apps = self.last_read = None
         self.mt5 = {}
@@ -453,6 +455,20 @@ class Monitor:
         self.outage_id = None
         self.grace_until = time.time() + 60   # הרשת עוד עולה אחרי הדלקת המחשב
         self.reset_minute()
+
+    @staticmethod
+    def load_pause():
+        try:
+            with open(os.path.join(DATA, "pause.json")) as f:
+                return float(json.load(f)["until"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return 0
+
+    def set_pause(self, on):
+        self.paused_until = time.time() + PAUSE_HOURS * 3600 if on else 0
+        with open(os.path.join(DATA, "pause.json"), "w") as f:
+            json.dump({"until": self.paused_until}, f)
+        return self.paused_until
 
     def reset_minute(self):
         self.minute = int(time.time() // 60) * 60
@@ -566,7 +582,7 @@ class Monitor:
             if wait > 0:
                 time.sleep(min(wait, 30))
                 continue
-            if not self.online:
+            if not self.online or time.time() < self.paused_until:
                 time.sleep(5)
                 continue
             self.speed_running = True
@@ -902,6 +918,7 @@ def stats(mon, name):
         "servers": server_stats(mon, since), "weak": weak_periods(q, since, now),
         "apps": {"state": mon.apps["state"], "profile": mon.apps["profile"], "at": mon.apps["at"],
                  "data": mon.apps["ranges"].get(name)},
+        "paused_until": mon.paused_until if mon.paused_until > now else 0,
         "speed_every": mon.cfg["speed_test_minutes"],
         "outages": [list(o) for o in outs[:50]],
         "outage_count": len(outs),
@@ -967,6 +984,8 @@ def make_handler(mon):
                     threading.Thread(target=self.server.shutdown).start()
                 elif self.path == "/api/plan":
                     self.send(json.dumps(save_plan(json.loads(body))).encode())
+                elif self.path == "/api/pause":
+                    self.send(json.dumps({"until": mon.set_pause(bool(json.loads(body)["on"]))}).encode())
                 elif self.path == "/api/check":
                     ok = mon.check_update()
                     self.send(json.dumps({"ok": ok, "update": mon.update}).encode())

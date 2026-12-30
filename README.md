@@ -29,7 +29,7 @@
 לא חובה. כדי לשנות ערך יוצרים בתיקייה `InternetMonitor` קובץ `settings.json`, למשל:
 
 ```json
-{"speed_test_minutes": 180}
+{"speed_test_minutes": 360}
 ```
 
-`0` מכבה את בדיקות המהירות. שאר הערכים מופיעים בראש `internet_monitor.py`.
+בדיקת מהירות רצה כל 180 דקות, ו-`0` מכבה אותה. שאר הערכים מופיעים בראש `internet_monitor.py`.
