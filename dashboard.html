@@ -16,7 +16,10 @@ h1{font-size:24px;margin:0;font-weight:600}
 h2{font-size:16px;margin:0;font-weight:600}
 .muted{color:var(--ink2);font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:7px}
-.ranges{display:flex;gap:4px;margin:20px 0 16px;flex-wrap:wrap}
+.filters{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:20px 0 16px}
+.ranges{display:flex;gap:4px;flex-wrap:wrap}
+select{font:inherit;font-size:15px;padding:6px 10px;border:1px solid var(--grid);border-radius:8px;background:var(--surface);color:var(--ink);max-width:260px}
+.link{font:inherit;padding:0;border:0;background:none;color:var(--s1);cursor:pointer;text-align:start}
 .ranges button{font:inherit;font-size:15px;padding:6px 16px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink2);cursor:pointer}
 .ranges button:hover{color:var(--ink)}
 .ranges button[aria-pressed=true]{background:var(--surface);border-color:var(--grid);color:var(--ink);font-weight:600}
@@ -53,25 +56,26 @@ td,th{padding-inline-end:16px;vertical-align:top}td .muted{display:block}
 .wrap{overflow-x:auto}
 .scroll{max-height:320px;overflow:auto}
 summary{cursor:pointer;font-weight:600}
-@media(max-width:720px){.top{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.hero{font-size:60px}.card{padding:16px}#weak table{min-width:620px}#servers table{min-width:460px}.apps .wide,.apps .bar{display:none}.apps td:first-child{width:auto}}
+@media(max-width:720px){.top{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.hero{font-size:60px}.card{padding:16px}#weak table{min-width:620px}#servers table{min-width:460px}#nets table{min-width:680px}.apps .wide,.apps .bar{display:none}.apps td:first-child{width:auto}}
 </style>
 </head>
 <body><main>
 <header><h1>איכות האינטרנט שלי</h1><div class="side"><div id="live" role="status"></div><button type="button" class="ghost" id="pause" hidden></button></div></header>
 <div class="muted" id="paused" role="status"></div>
 <div class="card update" id="update" hidden><div><b>יש גרסה חדשה</b><div class="muted" id="upnotes"></div></div><button type="button" class="act" id="upgo">עדכן עכשיו</button></div>
-<div class="ranges" id="ranges" role="group" aria-label="טווח זמן"></div>
+<div class="filters"><div class="ranges" id="ranges" role="group" aria-label="טווח זמן"></div><label class="muted">רשת <select id="net"></select></label></div>
 <section class="card top">
   <div><div class="muted">ממוצע איכות</div><div class="hero" id="score">–</div><div class="verdict" id="verdict"></div><div class="muted" id="sample"></div></div>
   <div class="tiles" id="tiles"></div>
 </section>
+<section class="card"><div class="chead"><h2>הרשתות שלי</h2><span class="muted">מהאיכותית לחלשה, לחץ על רשת כדי לראות רק אותה</span></div><div id="nets"></div></section>
 <section class="card"><div class="chead"><h2>שרתי המסחר</h2><span class="muted">זמן הלוך ושוב מהמחשב שלך, נמוך יותר טוב</span></div><div id="servers"></div></section>
 <section class="card"><div class="chead"><h2>מה קרה כשהאיכות ירדה</h2><span class="muted" id="weaknote"></span></div><div id="weak"></div></section>
-<section class="card"><div class="chead"><h2>אפליקציות שמשתמשות באינטרנט</h2><span class="muted" id="appsnote"></span></div><div id="apps"></div></section>
+<section class="card" id="appscard"><div class="chead"><h2>אפליקציות שמשתמשות באינטרנט</h2><span class="muted" id="appsnote"></span></div><div id="apps"></div></section>
 <section class="card"><div class="chead"><h2>ציון האיכות לאורך הזמן</h2><span class="muted">0 עד 100, גבוה יותר טוב</span></div><div class="plot" id="c1"></div></section>
 <section class="card"><div class="chead"><h2>זמן תגובה</h2><span class="muted">אלפיות שנייה, נמוך יותר טוב</span></div><div class="plot" id="c2"></div></section>
 <section class="card"><div class="chead"><h2>מהירות</h2><span class="muted legend">מגה-ביט לשנייה<i style="background:var(--s1)"></i>הורדה<i style="background:var(--s2)"></i>העלאה</span></div><div class="plot" id="c3"></div></section>
-<section class="card"><div class="chead"><h2>ניתוקים</h2><a href="/report">דוח חודשי לספק</a></div><div id="outs"></div></section>
+<section class="card"><div class="chead"><h2>ניתוקים</h2><a href="/report" id="rep">דוח חודשי לספק</a></div><div id="outs"></div></section>
 <section class="card"><details><summary>כל המספרים בטבלה</summary><div class="scroll" id="table"></div></details></section>
 <p class="muted">הציון מחושב מזמן התגובה, היציבות והחבילות שאבדו, לפי קירוב מקובל של מודל E, תקן לאיכות שיחות ברשת. המהירות לא נכנסת לציון. המדידה פועלת רק כשהמחשב דלוק ולא במצב שינה. הממוצע של כל אפליקציה מחושב רק לפי שעות או ימים שבהם הייתה תעבורה במחשב.</p>
 <p class="muted"><span id="ver"></span> <button type="button" class="more" id="check">בדוק אם יש עדכון</button> <span id="checked" role="status"></span></p>
@@ -82,7 +86,7 @@ const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x===
 const NS='http://www.w3.org/2000/svg';
 const sv=(t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const x in a)e.setAttribute(x,a[x]);if(txt!=null)e.textContent=txt;return e};
 const RANGES=[['hour','שעה אחרונה'],['day','24 שעות'],['week','7 ימים'],['month','30 יום']];
-let range='day',data=null;
+let range='day',net=null,data=null;
 try{const r=localStorage.getItem('range');if(RANGES.some(x=>x[0]===r))range=r}catch(e){}
 const fmt=(ts,o)=>new Date(ts*1000).toLocaleString('he-IL',o);
 const hm={hour:'2-digit',minute:'2-digit'},dm={day:'numeric',month:'numeric'};
@@ -96,8 +100,8 @@ for(const [k,t] of RANGES){const b=el('button',{type:'button','data-k':k},t);b.o
 function niceMax(m){if(!(m>0))return 10;const p=10**Math.floor(Math.log10(m));for(const k of[1,2,2.5,4,5,10])if(m<=k*p)return Math.max(k*p,4);return 10*p}
 
 function chart(box,{series,from,to,max,gap,unit,dots}){
-  if(box.dataset.k===range&&box.querySelector('svg:hover'))return;
-  box.dataset.k=range;
+  const view=range+'|'+net;if(box.dataset.k===view&&box.querySelector('svg:hover'))return;
+  box.dataset.k=view;
   box.replaceChildren();
   const xs=[...new Set(series.flatMap(s=>s.pts.map(p=>p[0])))].sort((a,b)=>a-b);
   if(!xs.length){box.append(el('div',{class:'empty',dir:'rtl'},dots?(data.speed_every>0?'בדיקת המהירות הראשונה עוד לא הסתיימה.':'בדיקות המהירות כבויות.'):'המדידה הראשונה תופיע כאן בעוד דקה בערך.'));return}
@@ -145,6 +149,21 @@ function drawApps(a){
   box.replaceChildren(t);
   if(d.rows.length>8){const b=el('button',{type:'button',class:'more'},allApps?'הצג פחות':'הצג את כל '+d.rows.length+' האפליקציות');b.onclick=()=>{allApps=!allApps;drawApps(data.apps)};box.append(b)}
 }
+const iso=t=>'\u2068'+t+'\u2069';
+$('net').onchange=()=>{net=$('net').value||null;if(net)net=net.slice(1);load()};
+function drawNets(d){
+  const s=$('net');if(document.activeElement!==s){s.replaceChildren(el('option',{value:''},'כל השימוש במחשב'),...d.nets.map(x=>el('option',{value:'n'+x.name},x.name+(x.provider?' ('+x.provider+')':''))));s.value=net==null?'':'n'+net}
+  if(!d.nets.length){$('nets').replaceChildren(el('div',{class:'muted'},'הרשת הראשונה תופיע כאן בעוד דקה בערך.'));return}
+  const st={main:['good','ראשית עכשיו'],on:['good','מחוברת במקביל'],off:['ink2','לא מחוברת עכשיו']};
+  $('nets').replaceChildren(el('div',{class:'wrap'},table(['רשת','ציון ממוצע','זמן תגובה','הורדה','העלאה','ניתוקים','נמדדה','בדיקות מהירות'],d.nets.map(x=>{
+    const b=el('button',{type:'button',class:'link'},x.name);b.onclick=()=>{net=x.name;load()};
+    const t=el('button',{type:'button',class:'link'},x.no_speed?'כבויות, הפעל':'פעילות, כבה');
+    t.onclick=async()=>{t.disabled=true;try{await post('/api/plan',{net:x.name,no_speed:!x.no_speed})}catch(e){}load()};
+    return [el('span',{},b,x.provider?' '+iso(x.provider):'',el('span',{class:'muted'},el('span',{class:'dot',style:'background:'+css(st[x.state][0])}),st[x.state][1]+(x.kind?', '+x.kind:''))),
+      x.score==null?'–':el('b',{},num(x.score)),ms(x.latency),num(x.down,1),num(x.up,1),x.outages?num(x.outages)+' ('+dur(x.outage_seconds)+')':'0',
+      x.minutes<60?num(x.minutes)+' דק׳':num(x.minutes/60,1)+' שעות',x.metered?'כבויות, רשת מוגבלת':t]}))),
+    d.nets.length>1?el('p',{class:'muted'},'ההשוואה הוגנת אחרי שכל רשת נמדדה לפחות יום. מהירות במגה-ביט לשנייה.'):'');
+}
 const ms=v=>v==null?'–':'\u2066'+num(v,v<10?1:0)+'\u2069 אלפיות';
 const dot=(c,t)=>el('span',{},el('span',{class:'dot',style:'background:'+css(c)}),t);
 function drawServers(d){
@@ -174,7 +193,8 @@ function draw(){
   const d=data,a=d.avg;
   document.querySelectorAll('#ranges button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===range));
   const on=d.live.online;
-  setLive(on==null?'ink2':on?'good':'critical',d.live.testing?'מודד מהירות עכשיו':on==null?'מתחיל למדוד':on?'מחובר עכשיו'+(d.live.latency!=null?', תגובה '+num(d.live.latency)+' אלפיות שנייה':''):'אין אינטרנט כרגע');
+  const who=d.live.name?' '+iso(d.live.name):'';
+  setLive(on==null?'ink2':on?'good':'critical',!d.live.connected&&d.net!=null?'לא מחובר עכשיו לרשת'+who:d.live.testing?'מודד מהירות עכשיו':on==null?'מתחיל למדוד':on?'מחובר עכשיו'+(who?' ל-'+who.trim():'')+(d.live.latency!=null?', תגובה '+num(d.live.latency)+' אלפיות שנייה':''):'אין אינטרנט כרגע'+(who?' ב-'+who.trim():''));
   $('score').replaceChildren(a.score==null?'–':num(a.score));
   if(a.score!=null)$('score').append(el('small',{},'מתוך 100'));
   $('verdict').replaceChildren();
@@ -189,15 +209,15 @@ function draw(){
   chart($('c1'),{...c,max:100,series:[{name:'ציון',color:'s1',pts:P(1)}]});
   chart($('c2'),{...c,series:[{name:'זמן תגובה',color:'s1',pts:P(2)}]});
   chart($('c3'),{...c,gap:d.speed_every*60*2.5,dots:true,series:[{name:'הורדה',color:'s1',pts:d.speed.filter(p=>p[1]!=null).map(p=>[p[0],p[1]])},{name:'העלאה',color:'s2',pts:d.speed.filter(p=>p[2]!=null).map(p=>[p[0],p[2]])}]});
-  drawApps(d.apps);drawServers(d);drawWeak(d);drawPause();drawUpdate();
+  $('appscard').hidden=d.net!=null;drawNets(d);drawApps(d.apps);drawServers(d);drawWeak(d);drawPause();drawUpdate();$('rep').href='/report'+(d.net!=null?'?net='+encodeURIComponent(d.net):'');
   $('outs').replaceChildren(d.outages.length?table(['התחיל','נמשך','איפה התקלה'],d.outages.map(o=>[when(o[0]),o[3]?'עדיין מנותק':dur(o[1]-o[0]),o[2]])):el('div',{class:'muted'},'לא היו ניתוקים בטווח הזה.'));
   $('table').replaceChildren(table(['זמן','ציון','זמן תגובה','תנודתיות','אבדו'],[...d.points].reverse().map(p=>[when(p[0]),num(p[1]),num(p[2],1),num(p[3],1),num(p[4],2)+'%'])),
     el('p',{class:'muted'},'בדיקות מהירות'),table(['זמן','הורדה','העלאה'],[...d.speed].reverse().map(p=>[when(p[0]),num(p[1],1),num(p[2],1)])));
 }
 function setLive(c,t){$('live').replaceChildren(el('span',{class:'dot',style:'background:'+css(c)}),t)}
 async function load(){
-  const want=range;
-  try{const r=await fetch('/api/stats?range='+want);const j=await r.json();if(want===range){data=j;draw()}}
+  const want=range,on=net;
+  try{const r=await fetch('/api/stats?range='+want+(on!=null?'&net='+encodeURIComponent(on):''));const j=await r.json();if(want===range&&on===net){data=j;draw()}}
   catch(e){setLive('critical','הבוט לא פועל. לחץ פעמיים על קובץ ההפעלה.')}
 }
 load();setInterval(load,10000);

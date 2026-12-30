@@ -16,7 +16,7 @@ svg{width:100%;height:auto;display:block;direction:ltr}svg text{font-size:12px;f
 @media print{@page{size:A4;margin:16mm}body{background:#fff}.bar{display:none}main{margin:0;padding:0;max-width:none}tr,svg{break-inside:avoid}h2{break-after:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <form class="bar" id="f">
-<label>חודש<select id="mo"></select></label><label>שם הספק<input id="p"></label>
+<label>חודש<select id="mo"></select></label><label>רשת<select id="n"></select></label><label>שם הספק<input id="p"></label>
 <label>הורדה שמשלמים עליה<input id="d" type="number" min="1" step="any" placeholder="מגה-ביט"></label><label>העלאה<input id="u" type="number" min="1" step="any" placeholder="מגה-ביט"></label>
 <button>שמור ועדכן</button><button type="button" id="pr">הדפס או שמור כ-PDF</button><a href="/">חזרה</a></form>
 <main id="r"></main>
@@ -40,10 +40,12 @@ function daily(d){
 }
 function render(d){
   $('mo').replaceChildren(...[...new Set([d.month,...d.months])].map(m=>el('option',{value:m},title(m))));$('mo').value=d.month;
+  $('n').replaceChildren(el('option',{value:''},'כל השימוש'),...d.nets.map(x=>el('option',{value:'n'+x},x)));$('n').value=d.net==null?'':'n'+d.net;
   $('p').value=d.plan.provider||'';$('d').value=d.plan.down??'';$('u').value=d.plan.up??'';
   document.title='דוח איכות אינטרנט '+d.month;
   const o=[el('h1',{},'דוח איכות אינטרנט, '+title(d.month))];
-  if(d.plan.provider)o.push(el('p',{},'ספק: '+d.plan.provider));
+  if(d.plan.provider||d.net!=null)o.push(el('p',{},[d.plan.provider&&'ספק: '+d.plan.provider,d.net!=null&&'רשת: \u2068'+d.net+'\u2069'].filter(Boolean).join(', ')));
+  if(d.net==null&&d.nets.length>1)o.push(el('p',{},'הדוח כולל כמה רשתות יחד. לדוח שמיועד לספק מסוים, בוחרים למעלה את הרשת שלו.'));
   if(!d.minutes){o.push(el('p',{},'אין מדידות בחודש הזה.'));$('r').replaceChildren(...o);return}
   const isp=d.outages.filter(x=>x[2]==='ספק האינטרנט'),sum=a=>a.reduce((s,x)=>s+x[1]-x[0],0),D=d.down;
   const line=[];
@@ -64,8 +66,9 @@ function render(d){
   o.push(el('h2',{},'איך נמדד'),el('p',{class:'m'},'המדידה אוטומטית, ממחשב בבית הלקוח. המהירות נמדדת מול שרת בדיקה ציבורי בהורדה של כמה חיבורים במקביל, וזמן התגובה כל כמה שניות. התוצאה מושפעת גם מחיבור Wi-Fi ומשימוש אחר בקו בזמן הבדיקה. מקור הניתוק הוא הערכה: אם הראוטר ענה בזמן שהאינטרנט לא עבד, הוא מיוחס לספק.'));
   $('r').replaceChildren(...o);
 }
-const load=async m=>{try{render(await(await fetch('/api/report?month='+(m||''))).json())}catch(e){$('r').textContent='הבוט לא פועל. לחץ פעמיים על קובץ ההפעלה.'}};
-$('mo').onchange=()=>load($('mo').value);$('pr').onclick=()=>print();
-$('f').onsubmit=async e=>{e.preventDefault();await fetch('/api/plan',{method:'POST',headers:{'X-Monitor':'1'},body:JSON.stringify({provider:$('p').value,down:$('d').value,up:$('u').value})});load($('mo').value)};
+let net=new URLSearchParams(location.search).get('net');
+const load=async m=>{try{render(await(await fetch('/api/report?month='+(m||'')+(net!=null?'&net='+encodeURIComponent(net):''))).json())}catch(e){$('r').textContent='הבוט לא פועל. לחץ פעמיים על קובץ ההפעלה.'}};
+$('mo').onchange=()=>load($('mo').value);$('n').onchange=()=>{const v=$('n').value;net=v?v.slice(1):null;load($('mo').value)};$('pr').onclick=()=>print();
+$('f').onsubmit=async e=>{e.preventDefault();await fetch('/api/plan',{method:'POST',headers:{'X-Monitor':'1'},body:JSON.stringify({net:net||'',provider:$('p').value,down:$('d').value,up:$('u').value})});load($('mo').value)};
 load();
 </script></body></html>
