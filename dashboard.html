@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>איכות האינטרנט שלי</title>
+<style>
+:root{color-scheme:light;--page:#f4f5f6;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e6e6e6;--s1:#257de0;--s2:#f47230;
+--good:#0aac23;--warning:#fbb315;--serious:#f18a59;--critical:#dc3c3d}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101010;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#2e2e2e;--s1:#338ced;--s2:#e76624}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,"Open Sans",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 48px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+h1{font-size:24px;margin:0;font-weight:600}
+h2{font-size:16px;margin:0;font-weight:600}
+.muted{color:var(--ink2);font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:7px}
+.ranges{display:flex;gap:4px;margin:20px 0 16px;flex-wrap:wrap}
+.ranges button{font:inherit;font-size:15px;padding:6px 16px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink2);cursor:pointer}
+.ranges button:hover{color:var(--ink)}
+.ranges button[aria-pressed=true]{background:var(--surface);border-color:var(--grid);color:var(--ink);font-weight:600}
+button:focus-visible,summary:focus-visible,svg:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.card{background:var(--surface);border-radius:12px;padding:20px 22px;margin-bottom:14px}
+.top{display:grid;grid-template-columns:minmax(210px,1fr) 2.4fr;gap:20px 36px;align-items:center}
+.hero{font-size:76px;line-height:1;font-weight:600;margin:6px 0 8px}
+.hero small{font-size:20px;color:var(--ink2);font-weight:400;margin-inline-start:8px}
+.verdict{font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 24px}
+.tile b{display:block;font-size:25px;font-weight:600;line-height:1.3}
+.tile b span{font-size:14px;font-weight:400;color:var(--ink2);margin-inline-start:5px}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-bottom:6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-inline:14px 6px}
+.plot{position:relative;direction:ltr}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+svg text{fill:var(--ink2);font-size:12px;font-family:inherit}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:7px 11px;font-size:13px;direction:rtl;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.13);display:none}
+.tip b{font-size:15px}.tip i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-inline-end:6px}
+.empty{padding:34px 0;text-align:center;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:400;color:var(--ink2);text-align:start}
+th,td{padding:7px 0;border-bottom:1px solid var(--grid)}
+.apps td,.apps th{padding-inline-end:16px}.apps td:first-child{width:34%}.apps .bar{width:28%;padding-inline-end:0}
+.apps .bar i{display:block;height:10px;border-start-end-radius:4px;border-end-end-radius:4px;background:var(--s1);min-width:2px}
+.apps td b{font-weight:600}.apps td{white-space:nowrap}.apps td:first-child{white-space:normal}
+.more{font:inherit;font-size:14px;margin-top:10px;padding:5px 0;border:0;background:none;color:var(--s1);cursor:pointer}
+a{color:var(--s1)}
+.update{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:18px 0 0}.update[hidden]{display:none}
+.act{font:inherit;font-weight:600;padding:8px 18px;border:0;border-radius:8px;background:#1b64be;color:#fff;cursor:pointer;white-space:nowrap}.act:disabled{opacity:.6;cursor:default}
+td,th{padding-inline-end:16px;vertical-align:top}td .muted{display:block}
+.wrap{overflow-x:auto}
+.scroll{max-height:320px;overflow:auto}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:720px){.top{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.hero{font-size:60px}.card{padding:16px}#weak table{min-width:620px}#servers table{min-width:460px}.apps .wide,.apps .bar{display:none}.apps td:first-child{width:auto}}
+</style>
+</head>
+<body><main>
+<header><h1>איכות האינטרנט שלי</h1><div id="live" role="status"></div></header>
+<div class="card update" id="update" hidden><div><b>יש גרסה חדשה</b><div class="muted" id="upnotes"></div></div><button type="button" class="act" id="upgo">עדכן עכשיו</button></div>
+<div class="ranges" id="ranges" role="group" aria-label="טווח זמן"></div>
+<section class="card top">
+  <div><div class="muted">ממוצע איכות</div><div class="hero" id="score">–</div><div class="verdict" id="verdict"></div><div class="muted" id="sample"></div></div>
+  <div class="tiles" id="tiles"></div>
+</section>
+<section class="card"><div class="chead"><h2>שרתי המסחר</h2><span class="muted">זמן הלוך ושוב מהמחשב שלך, נמוך יותר טוב</span></div><div id="servers"></div></section>
+<section class="card"><div class="chead"><h2>מה קרה כשהאיכות ירדה</h2><span class="muted" id="weaknote"></span></div><div id="weak"></div></section>
+<section class="card"><div class="chead"><h2>אפליקציות שמשתמשות באינטרנט</h2><span class="muted" id="appsnote"></span></div><div id="apps"></div></section>
+<section class="card"><div class="chead"><h2>ציון האיכות לאורך הזמן</h2><span class="muted">0 עד 100, גבוה יותר טוב</span></div><div class="plot" id="c1"></div></section>
+<section class="card"><div class="chead"><h2>זמן תגובה</h2><span class="muted">אלפיות שנייה, נמוך יותר טוב</span></div><div class="plot" id="c2"></div></section>
+<section class="card"><div class="chead"><h2>מהירות</h2><span class="muted legend">מגה-ביט לשנייה<i style="background:var(--s1)"></i>הורדה<i style="background:var(--s2)"></i>העלאה</span></div><div class="plot" id="c3"></div></section>
+<section class="card"><div class="chead"><h2>ניתוקים</h2><a href="/report">דוח חודשי לספק</a></div><div id="outs"></div></section>
+<section class="card"><details><summary>כל המספרים בטבלה</summary><div class="scroll" id="table"></div></details></section>
+<p class="muted">הציון מחושב מזמן התגובה, היציבות והחבילות שאבדו, לפי קירוב מקובל של מודל E, תקן לאיכות שיחות ברשת. המהירות לא נכנסת לציון. המדידה פועלת רק כשהמחשב דלוק ולא במצב שינה. הממוצע של כל אפליקציה מחושב רק לפי שעות או ימים שבהם הייתה תעבורה במחשב.</p>
+<p class="muted"><span id="ver"></span> <button type="button" class="more" id="check">בדוק אם יש עדכון</button> <span id="checked" role="status"></span></p>
+</main>
+<script>
+const $=id=>document.getElementById(id), css=v=>`var(--${v})`;
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='class'?e.className=a[x]:x==='style'?e.style.cssText=a[x]:e.setAttribute(x,a[x]);e.append(...k);return e};
+const NS='http://www.w3.org/2000/svg';
+const sv=(t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const x in a)e.setAttribute(x,a[x]);if(txt!=null)e.textContent=txt;return e};
+const RANGES=[['hour','שעה אחרונה'],['day','24 שעות'],['week','7 ימים'],['month','30 יום']];
+let range='day',data=null;
+try{const r=localStorage.getItem('range');if(RANGES.some(x=>x[0]===r))range=r}catch(e){}
+const fmt=(ts,o)=>new Date(ts*1000).toLocaleString('he-IL',o);
+const hm={hour:'2-digit',minute:'2-digit'},dm={day:'numeric',month:'numeric'};
+const when=ts=>fmt(ts,dm)+' '+fmt(ts,hm);
+const num=(v,d=0)=>v==null?'–':(+v).toLocaleString('he-IL',{maximumFractionDigits:d});
+const dur=s=>s<60?Math.round(s)+' שנ׳':s<3600?num(s/60,1)+' דק׳':num(s/3600,1)+' שעות';
+function verdict(s){return s>=95?['good','✓','מצוין']:s>=85?['good','✓','טוב']:s>=74?['warning','!','בינוני']:s>=64?['serious','!','חלש']:['critical','✕','גרוע']}
+
+for(const [k,t] of RANGES){const b=el('button',{type:'button','data-k':k},t);b.onclick=()=>{range=k;try{localStorage.setItem('range',k)}catch(e){}load()};$('ranges').append(b)}
+
+function niceMax(m){if(!(m>0))return 10;const p=10**Math.floor(Math.log10(m));for(const k of[1,2,2.5,4,5,10])if(m<=k*p)return Math.max(k*p,4);return 10*p}
+
+function chart(box,{series,from,to,max,gap,unit,dots}){
+  if(box.dataset.k===range&&box.querySelector('svg:hover'))return;
+  box.dataset.k=range;
+  box.replaceChildren();
+  const xs=[...new Set(series.flatMap(s=>s.pts.map(p=>p[0])))].sort((a,b)=>a-b);
+  if(!xs.length){box.append(el('div',{class:'empty',dir:'rtl'},dots?(data.speed_every>0?'בדיקת המהירות הראשונה עוד לא הסתיימה.':'בדיקות המהירות כבויות.'):'המדידה הראשונה תופיע כאן בעוד דקה בערך.'));return}
+  const W=Math.max(320,box.clientWidth),H=W<560?180:210,L=40,R=14,T=12,B=26;
+  const top=max||niceMax(Math.max(...series.flatMap(s=>s.pts.map(p=>p[1]))));
+  const X=t=>L+(Math.max(t,from)-from)/(to-from)*(W-L-R),Y=v=>T+(1-Math.min(v,top)/top)*(H-T-B);
+  const s=sv('svg',{viewBox:`0 0 ${W} ${H}`,tabindex:0,role:'img','aria-label':series.map(q=>q.name).join(', ')});
+  for(let i=0;i<=4;i++){const v=top*i/4;s.append(sv('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:css('grid')}),sv('text',{x:L-8,y:Y(v)+4,'text-anchor':'end'},num(v,1)))}
+  const n=W<560?4:6,span=to-from;
+  for(let i=0;i<=n;i++){const t=from+span*i/n;s.append(sv('text',{x:X(t),y:H-6,'text-anchor':i===0?'start':i===n?'end':'middle'},span>2*86400?fmt(t,dm):fmt(t,hm)))}
+  for(const q of series){
+    let d='',prev=null;const alone=[];
+    q.pts.forEach((p,i)=>{const cut=prev==null||p[0]-prev>gap;d+=(cut?'M':'L')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);
+      const nx=q.pts[i+1];if(cut&&(!nx||nx[0]-p[0]>gap))alone.push(p);prev=p[0]});
+    s.append(sv('path',{d,fill:'none',stroke:css(q.color),'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    for(const p of (dots&&q.pts.length<=40?q.pts:alone))s.append(sv('circle',{cx:X(p[0]),cy:Y(p[1]),r:4,fill:css(q.color),stroke:css('surface'),'stroke-width':2}));
+  }
+  const cross=sv('line',{y1:T,y2:H-B,stroke:css('ink2'),visibility:'hidden'});s.append(cross);
+  const tip=el('div',{class:'tip'});let at=xs.length-1;
+  const show=i=>{at=i;const t=xs[i],x=X(t);cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('visibility','visible');
+    tip.replaceChildren(el('div',{class:'muted'},when(t)));
+    for(const q of series){const p=q.pts.find(p=>p[0]===t);if(p)tip.append(el('div',{},el('i',{style:'background:'+css(q.color)}),el('b',{},num(p[1],1)),' '+q.name+(unit?' ('+unit+')':'')))}
+    tip.style.display='block';const k=box.clientWidth/W,w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(box.clientWidth-w,x*k+(x>W/2?-w-12:12)))+'px'};
+  const hide=()=>{cross.setAttribute('visibility','hidden');tip.style.display='none'};
+  s.onpointermove=e=>{const b=s.getBoundingClientRect(),t=from+((e.clientX-b.left)/b.width*W-L)/(W-L-R)*(to-from);let j=0;xs.forEach((x,i)=>{if(Math.abs(x-t)<Math.abs(xs[j]-t))j=i});show(j)};
+  s.onpointerleave=s.onblur=hide;s.onfocus=()=>{if(s.matches(':focus-visible'))show(at)};
+  s.onkeydown=e=>{if(e.key==='ArrowLeft')show(Math.max(0,at-1));else if(e.key==='ArrowRight')show(Math.min(xs.length-1,at+1));else return;e.preventDefault()};
+  box.append(s,tip);
+}
+function tile(name,val,unit,sub){const b=el('b',{},val);if(unit)b.append(el('span',{},unit));const d=el('div',{class:'tile'},el('span',{class:'muted'},name),b);if(sub)d.append(el('span',{class:'muted'},sub));return d}
+function table(head,rows){return el('table',{},el('thead',{},el('tr',{},...head.map(h=>el('th',{scope:'col'},h)))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map(c=>el('td',{},c))))))}
+
+const size=b=>{const g=b>=1e9,k=b<1e6;return '\u2066'+num(g?b/1e9:k?b/1e3:b/1e6,g?2:b>=1e7||k?0:1)+' '+(g?'GB':k?'KB':'MB')+'\u2069'};
+let allApps=false;
+function drawApps(a){
+  const box=$('apps'),d=a.data;$('appsnote').textContent='';
+  if(!d||!d.rows.length){box.replaceChildren(el('div',{class:'empty'},a.state==='off'?'המעקב אחרי אפליקציות כבוי.':a.state==='error'?'Windows לא מסר את נתוני האפליקציות. הסיבה רשומה בקובץ log.txt.':a.state==='loading'?'קורא את הנתונים מ-Windows, זה יכול לקחת דקה.':'Windows עוד לא רשם שימוש בטווח הזה.'));return}
+  $('appsnote').textContent='לפי הספירה של Windows'+(a.profile?' ברשת '+a.profile:'')+', עודכן '+fmt(a.at,hm);
+  const sum=d.rows.reduce((s,r)=>s+r.total,0),max=d.rows[0].total,rows=allApps?d.rows:d.rows.slice(0,8);
+  const line=(n,r,cls)=>el('tr',{},el('td',{},n),el('td',{},el('b',{},size(r.avg))),el('td',{},size(r.total)),el('td',{class:'wide'},size(r.down)),el('td',{class:'wide'},size(r.up)),
+    el('td',{class:'bar'},...(cls?[]:[el('i',{style:'width:'+Math.max(.5,r.total/max*100)+'%',title:num(r.total/sum*100,1)+'% מכל השימוש'})])));
+  const all=k=>d.rows.reduce((s,r)=>s+r[k],0);
+  const t=el('table',{class:'apps'},el('thead',{},el('tr',{},...[['אפליקציה'],['ממוצע '+d.unit],['סך הכול'],['הורדה','wide'],['העלאה','wide'],['','bar']].map(h=>el('th',{scope:'col',class:h[1]||''},h[0])))),
+    el('tbody',{},...rows.map(r=>line(r.name,r)),line('כל האפליקציות',{avg:all('avg'),total:sum,down:all('down'),up:all('up')},1)));
+  box.replaceChildren(t);
+  if(d.rows.length>8){const b=el('button',{type:'button',class:'more'},allApps?'הצג פחות':'הצג את כל '+d.rows.length+' האפליקציות');b.onclick=()=>{allApps=!allApps;drawApps(data.apps)};box.append(b)}
+}
+const ms=v=>v==null?'–':'\u2066'+num(v,v<10?1:0)+'\u2069 אלפיות';
+const dot=(c,t)=>el('span',{},el('span',{class:'dot',style:'background:'+css(c)}),t);
+function drawServers(d){
+  if(!d.servers.length){$('servers').replaceChildren(el('div',{class:'muted'},'התוצאות הראשונות יופיעו בעוד כמה דקות. שרתי MetaTrader 5 מופיעים כשהתוכנה פתוחה.'));return}
+  $('servers').replaceChildren(el('div',{class:'wrap'},table(['שרת','ממוצע','הרגע הכי איטי','זמינות'],d.servers.map(s=>{
+    const ok=100-100*s.failed/s.probes,c=ok>=99.5?'good':ok>=97?'warning':'critical';
+    return [s.name,ms(s.latency),ms(s.worst),dot(c,(c==='good'?'✓ ':'! ')+num(ok,1)+'%')]}))));
+}
+const WHY={busy:w=>'הקו היה עמוס מהמחשב הזה, בערך '+w.load+'% מהמהירות הרגילה',router:()=>'הראוטר או ה-Wi-Fi הגיבו לאט',outside:()=>'לא המחשב הזה. כנראה הספק, או מכשיר אחר בבית',nodata:()=>'אין נתוני אפליקציות לזמן הזה'};
+function drawWeak(d){
+  $('weaknote').textContent=d.weak.some(w=>w.hourly)?'Windows מעדכן את הספירה פעם בשעה, לכן השימוש הוא של השעה שמסביב':'';
+  if(!d.weak.length){$('weak').replaceChildren(el('div',{class:'muted'},'האיכות לא ירדה לרמה חלשה בטווח הזה.'));return}
+  $('weak').replaceChildren(el('div',{class:'wrap'},table(['מתי','נמשך','ציון','הסיבה הסבירה','מי השתמש באותו זמן'],d.weak.slice(0,6).map(w=>[when(w.start),dur(w.end-w.start),num(w.score),WHY[w.why](w),
+    w.apps.length?el('span',{},...w.apps.map(a=>el('div',{},'\u2068'+a.name+'\u2069: '+size(a.bytes)+(a.times>=2?', פי '+num(a.times,a.times<10?1:0)+' מהרגיל':'')))):'–']))));
+}
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'X-Monitor':'1'},body:body?JSON.stringify(body):''});const j=await r.json();if(!r.ok)throw Error(j.error||'');return j}
+function drawUpdate(){const u=data.update;$('ver').textContent='גרסה '+data.version+'.';$('update').hidden=!u.version;$('upnotes').textContent=u.notes||''}
+$('check').onclick=async()=>{$('checked').textContent='בודק';try{const j=await post('/api/check');data.update=j.update;drawUpdate();$('checked').textContent=!j.ok?'לא הצלחתי להגיע ל-GitHub. נסה שוב מאוחר יותר.':j.update.version?'יש גרסה חדשה, הכפתור למעלה.':'יש לך את הגרסה האחרונה.'}catch(e){$('checked').textContent='הבדיקה נכשלה.'}};
+$('upgo').onclick=async()=>{const b=$('upgo');b.disabled=true;b.textContent='מעדכן';
+  try{const j=await post('/api/update');let n=0;const t=setInterval(async()=>{n++;try{const v=(await(await fetch('/api/ping')).json()).version;if(v===j.version){clearInterval(t);location.reload()}}catch(e){}
+    if(n>40){clearInterval(t);b.disabled=false;b.textContent='עדכן עכשיו';$('upnotes').textContent='העדכון לא הושלם והבוט חזר לגרסה הקודמת.'}},1500)}
+  catch(e){b.disabled=false;b.textContent='עדכן עכשיו';$('upnotes').textContent='העדכון נכשל ולא שונה כלום. '+e.message}};
+function draw(){
+  const d=data,a=d.avg;
+  document.querySelectorAll('#ranges button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===range));
+  const on=d.live.online;
+  setLive(on==null?'ink2':on?'good':'critical',d.live.testing?'מודד מהירות עכשיו':on==null?'מתחיל למדוד':on?'מחובר עכשיו'+(d.live.latency!=null?', תגובה '+num(d.live.latency)+' אלפיות שנייה':''):'אין אינטרנט כרגע');
+  $('score').replaceChildren(a.score==null?'–':num(a.score));
+  if(a.score!=null)$('score').append(el('small',{},'מתוך 100'));
+  $('verdict').replaceChildren();
+  if(a.score!=null){const [c,i,t]=verdict(a.score);$('verdict').append(el('span',{class:'dot',style:'background:'+css(c)}),i+' '+t)}
+  $('sample').textContent=a.minutes?'לפי '+num(a.minutes)+' דקות מדידה':'אוסף נתונים, הממוצע יופיע בעוד דקה בערך';
+  $('tiles').replaceChildren(
+    tile('הורדה',num(a.down,1),'מגה-ביט'),tile('העלאה',num(a.up,1),'מגה-ביט'),
+    tile('זמן תגובה',num(a.latency),'אלפיות שנייה',a.router!=null?'מתוכו עד הראוטר: '+num(a.router,1):''),
+    tile('תנודתיות',num(a.jitter,1),'אלפיות שנייה'),tile('חבילות שאבדו',num(a.loss,2)+(a.loss==null?'':'%')),
+    tile('ניתוקים',num(d.outage_count),'',d.outage_count?'סך הכול '+dur(d.outage_seconds):''));
+  const P=i=>d.points.filter(p=>p[i]!=null).map(p=>[p[0],p[i]]),c={from:d.from,to:d.to,gap:d.step*2.5};
+  chart($('c1'),{...c,max:100,series:[{name:'ציון',color:'s1',pts:P(1)}]});
+  chart($('c2'),{...c,series:[{name:'זמן תגובה',color:'s1',pts:P(2)}]});
+  chart($('c3'),{...c,gap:d.speed_every*60*2.5,dots:true,series:[{name:'הורדה',color:'s1',pts:d.speed.filter(p=>p[1]!=null).map(p=>[p[0],p[1]])},{name:'העלאה',color:'s2',pts:d.speed.filter(p=>p[2]!=null).map(p=>[p[0],p[2]])}]});
+  drawApps(d.apps);drawServers(d);drawWeak(d);drawUpdate();
+  $('outs').replaceChildren(d.outages.length?table(['התחיל','נמשך','איפה התקלה'],d.outages.map(o=>[when(o[0]),o[3]?'עדיין מנותק':dur(o[1]-o[0]),o[2]])):el('div',{class:'muted'},'לא היו ניתוקים בטווח הזה.'));
+  $('table').replaceChildren(table(['זמן','ציון','זמן תגובה','תנודתיות','אבדו'],[...d.points].reverse().map(p=>[when(p[0]),num(p[1]),num(p[2],1),num(p[3],1),num(p[4],2)+'%'])),
+    el('p',{class:'muted'},'בדיקות מהירות'),table(['זמן','הורדה','העלאה'],[...d.speed].reverse().map(p=>[when(p[0]),num(p[1],1),num(p[2],1)])));
+}
+function setLive(c,t){$('live').replaceChildren(el('span',{class:'dot',style:'background:'+css(c)}),t)}
+async function load(){
+  const want=range;
+  try{const r=await fetch('/api/stats?range='+want);const j=await r.json();if(want===range){data=j;draw()}}
+  catch(e){setLive('critical','הבוט לא פועל. לחץ פעמיים על קובץ ההפעלה.')}
+}
+load();setInterval(load,10000);
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>data&&draw(),150)});
+</script>
+</body></html>

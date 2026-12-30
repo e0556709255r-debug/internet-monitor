@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>דוח איכות אינטרנט</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f4f5f6;color:#191919;font:16px/1.55 "Segoe UI",Arial,"Open Sans",sans-serif}
+main{max-width:820px;margin:24px auto;background:#fff;padding:36px 44px}
+.bar{max-width:820px;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;padding:0 16px}
+label{font-size:14px;color:#666}input,select{display:block;font:inherit;padding:6px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#191919;width:130px}#p{width:160px}
+button{font:inherit;font-weight:600;padding:7px 18px;border:0;border-radius:8px;background:#1b64be;color:#fff;cursor:pointer}
+:focus-visible{outline:2px solid #257de0;outline-offset:2px}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:30px 0 8px}p{margin:8px 0}.m{color:#666;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}th{text-align:start;font-weight:400;color:#666}th,td{padding:7px 0 7px 14px;border-bottom:1px solid #e6e6e6}
+svg{width:100%;height:auto;display:block;direction:ltr}svg text{font-size:12px;fill:#666;font-family:inherit}
+@media(max-width:600px){main{padding:24px 18px}}
+@media print{@page{size:A4;margin:16mm}body{background:#fff}.bar{display:none}main{margin:0;padding:0;max-width:none}tr,svg{break-inside:avoid}h2{break-after:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body>
+<form class="bar" id="f">
+<label>חודש<select id="mo"></select></label><label>שם הספק<input id="p"></label>
+<label>הורדה שמשלמים עליה<input id="d" type="number" min="1" step="any" placeholder="מגה-ביט"></label><label>העלאה<input id="u" type="number" min="1" step="any" placeholder="מגה-ביט"></label>
+<button>שמור ועדכן</button><button type="button" id="pr">הדפס או שמור כ-PDF</button><a href="/">חזרה</a></form>
+<main id="r"></main>
+<script>
+const $=i=>document.getElementById(i),el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='class'?e.className=a[x]:e.setAttribute(x,a[x]);e.append(...k);return e};
+const sv=(t,a,x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+const n=(v,d=0)=>v==null?'–':(+v).toLocaleString('he-IL',{maximumFractionDigits:d});
+const one=(v,a,b)=>n(v,1)==='1'?a:n(v,1)+' '+b,dur=s=>s<59.5?n(s)+' שניות':s<3570?one(s/60,'דקה','דקות'):one(s/3600,'שעה','שעות');
+const when=t=>new Date(t*1000).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+new Date(t*1000).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+const tab=(h,rows)=>el('table',{},el('thead',{},el('tr',{},...h.map(x=>el('th',{scope:'col'},x)))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map(c=>el('td',{},c))))));
+const title=m=>new Date(m+'-15T12:00').toLocaleDateString('he-IL',{month:'long',year:'numeric'});
+function daily(d){
+  const W=730,H=220,L=40,B=24,T=16,paid=d.plan.down,top0=Math.max(paid||0,...d.daily.map(x=>x[1]))||10;
+  const p=10**Math.floor(Math.log10(top0)),top=[1,2,2.5,4,5,10].find(k=>k*p>=top0)*p,N=d.days_in_month,w=(W-L)/N,Y=v=>T+(1-v/top)*(H-T-B);
+  const s=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'מהירות הורדה ממוצעת בכל יום'});
+  for(let i=0;i<=4;i++)s.append(sv('line',{x1:L,x2:W,y1:Y(top*i/4),y2:Y(top*i/4),stroke:'#e6e6e6'}),sv('text',{x:L-8,y:Y(top*i/4)+4,'text-anchor':'end'},n(top*i/4,1)));
+  for(const [day,v] of d.daily){const x=L+(day-1)*w+1,bw=w-2,y=Y(v),h=H-B-y,q=Math.min(4,h);const b=sv('path',{d:`M${x} ${H-B}V${y+q}q0 ${-q} ${q} ${-q}h${bw-2*q}q${q} 0 ${q} ${q}V${H-B}z`,fill:'#257de0'});b.append(sv('title',{},day+' בחודש: '+n(v,1)+' מגה-ביט'));s.append(b)}
+  for(let i=1;i<=N;i+=i===1?4:5)s.append(sv('text',{x:L+(i-.5)*w,y:H-6,'text-anchor':'middle'},i));
+  if(paid)s.append(sv('line',{x1:L,x2:W,y1:Y(paid),y2:Y(paid),stroke:'#191919','stroke-width':1.5,'stroke-dasharray':'5 4'}));
+  return s;
+}
+function render(d){
+  $('mo').replaceChildren(...[...new Set([d.month,...d.months])].map(m=>el('option',{value:m},title(m))));$('mo').value=d.month;
+  $('p').value=d.plan.provider||'';$('d').value=d.plan.down??'';$('u').value=d.plan.up??'';
+  document.title='דוח איכות אינטרנט '+d.month;
+  const o=[el('h1',{},'דוח איכות אינטרנט, '+title(d.month))];
+  if(d.plan.provider)o.push(el('p',{},'ספק: '+d.plan.provider));
+  if(!d.minutes){o.push(el('p',{},'אין מדידות בחודש הזה.'));$('r').replaceChildren(...o);return}
+  const isp=d.outages.filter(x=>x[2]==='ספק האינטרנט'),sum=a=>a.reduce((s,x)=>s+x[1]-x[0],0),D=d.down;
+  const line=[];
+  if(D&&d.plan.down)line.push('מהירות ההורדה הממוצעת הייתה '+n(D.avg/d.plan.down*100)+'% מהמהירות ששולמה עליה.');
+  line.push(isp.length===1?'נרשם ניתוק אחד שמקורו כנראה אצל הספק, שנמשך '+dur(sum(isp))+'.':isp.length?'נרשמו '+n(isp.length)+' ניתוקים שמקורם כנראה אצל הספק, בסך '+dur(sum(isp))+'.':'לא נרשמו ניתוקים שמקורם אצל הספק.');
+  o.push(el('p',{},line.join(' ')),el('p',{class:'m'},'נמדד ב-'+n(d.days)+' מתוך '+n(d.days_in_month)+' ימי החודש, '+n(d.minutes/60)+' שעות מדידה.'));
+  if(D){
+    const row=(name,x,paid)=>x&&[name,paid?n(paid):'לא הוזן',n(x.avg,1),n(x.median,1),n(x.min,1),x.under_half==null?'–':n(x.under_half)+' מתוך '+n(x.tests)];
+    o.push(el('h2',{},'מהירות, במגה-ביט לשנייה'),tab(['','משלמים על','ממוצע','חציון','הכי נמוך','מתחת לחצי מהמהירות'],[row('הורדה',D,d.plan.down),row('העלאה',d.up,d.plan.up)].filter(Boolean)),
+      el('h2',{},'הורדה ממוצעת בכל יום'),daily(d));
+    if(d.plan.down)o.push(el('p',{class:'m'},'הקו המקווקו הוא המהירות שמשלמים עליה.'));
+    const P=['00:00 עד 06:00','06:00 עד 12:00','12:00 עד 18:00','18:00 עד 24:00'];
+    o.push(el('h2',{},'הורדה לפי שעות היום'),tab(['שעות','ממוצע','בדיקות'],d.parts.map(x=>[P[x[0]],n(x[1],1),n(x[2])])));
+  }else o.push(el('p',{},'אין בדיקות מהירות בחודש הזה.'));
+  o.push(el('h2',{},'ניתוקים'));
+  o.push(d.outages.length?tab(['התחיל','נמשך','מקור התקלה, הערכה'],d.outages.map(x=>[when(x[0]),dur(x[1]-x[0]),x[2]])):el('p',{},'לא היו ניתוקים.'));
+  o.push(el('h2',{},'איכות החיבור'),tab(['ציון ממוצע','זמן תגובה','חבילות שאבדו'],[[n(d.score)+' מתוך 100',n(d.latency)+' אלפיות שנייה',n(d.loss,2)+'%']]));
+  o.push(el('h2',{},'איך נמדד'),el('p',{class:'m'},'המדידה אוטומטית, ממחשב בבית הלקוח. המהירות נמדדת מול שרת בדיקה ציבורי בהורדה של כמה חיבורים במקביל, וזמן התגובה כל כמה שניות. התוצאה מושפעת גם מחיבור Wi-Fi ומשימוש אחר בקו בזמן הבדיקה. מקור הניתוק הוא הערכה: אם הראוטר ענה בזמן שהאינטרנט לא עבד, הוא מיוחס לספק.'));
+  $('r').replaceChildren(...o);
+}
+const load=async m=>{try{render(await(await fetch('/api/report?month='+(m||''))).json())}catch(e){$('r').textContent='הבוט לא פועל. לחץ פעמיים על קובץ ההפעלה.'}};
+$('mo').onchange=()=>load($('mo').value);$('pr').onclick=()=>print();
+$('f').onsubmit=async e=>{e.preventDefault();await fetch('/api/plan',{method:'POST',headers:{'X-Monitor':'1'},body:JSON.stringify({provider:$('p').value,down:$('d').value,up:$('u').value})});load($('mo').value)};
+load();
+</script></body></html>
