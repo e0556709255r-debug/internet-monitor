@@ -1015,8 +1015,9 @@ def is_current(info):
 
 
 def running_port():
-    for port, info in running():
-        if is_current(info):
+    for port in PORTS:
+        info = ping_port(port) if is_open(port) else None
+        if info and is_current(info):
             return port
     return None
 
@@ -1057,7 +1058,7 @@ def replace_old():
     if old and os.path.normcase(old) != os.path.normcase(HERE) \
             and not os.path.exists(os.path.join(DATA, "history.db")):
         time.sleep(1)
-        for name in ("history.db", "history.db-wal"):
+        for name in ("history.db", "history.db-wal", "plan.json"):
             src = os.path.join(old, "data", name)
             if os.path.exists(src):
                 shutil.copy2(src, DATA)
@@ -1104,6 +1105,28 @@ def run():
     log("הבוט נעצר")
 
 
+INSTALL_DIR = os.path.join(os.path.expanduser("~"), "InternetMonitor")
+
+
+def install():
+    """מעתיק את הבוט לתיקייה קבועה של המשתמש, כדי שיעבוד מכל מקום שממנו הופעל.
+    מחזיר את הקובץ המותקן, או None אם כבר רצים משם."""
+    if os.path.normcase(HERE) == os.path.normcase(INSTALL_DIR):
+        return None
+    if read_version(INSTALL_DIR) <= VERSION:       # לא מחליפים גרסה חדשה בישנה
+        os.makedirs(INSTALL_DIR, exist_ok=True)
+        names = [n for n in os.listdir(HERE) if is_code(n)]
+        names.sort(key=lambda n: n == "version.json")
+        for name in names:
+            with open(os.path.join(HERE, name), "rb") as f:
+                body = f.read()
+            tmp = os.path.join(INSTALL_DIR, name + ".new")
+            with open(tmp, "wb") as f:
+                f.write(body)
+            os.replace(tmp, os.path.join(INSTALL_DIR, name))
+    return os.path.join(INSTALL_DIR, "internet_monitor.py")
+
+
 def start_background():
     subprocess.Popen([background_python(), os.path.join(HERE, "internet_monitor.py"), "--run"], cwd=HERE,
                      creationflags=NO_WINDOW, stdin=subprocess.DEVNULL,
@@ -1123,7 +1146,7 @@ def launch(show=True):
         log("העברת הנתונים מהגרסה הקודמת נכשלה: %r" % e)
     port = running_port() or start_background()
     if not port:
-        print("הבוט לא הצליח לעלות. שלח לקלוד את הקובץ data\\log.txt")
+        print("הבוט לא הצליח לעלות. שלח לקלוד את הקובץ " + os.path.join(DATA, "log.txt"))
         return 1
     try:
         autostart(True)
@@ -1155,19 +1178,33 @@ def stop():
     return 0
 
 
-if __name__ == "__main__":
-    os.makedirs(DATA, exist_ok=True)
+def main():
     for s in (sys.stdout, sys.stderr):
         if s is not None and hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8", errors="replace")
-    if "--launch" in sys.argv:
-        sys.exit(launch())
-    if "--updated" in sys.argv:
-        sys.exit(after_update())
     if "--stop" in sys.argv:
-        sys.exit(stop())
+        return stop()
+    if "--launch" in sys.argv:
+        try:
+            target = install()
+        except OSError as e:
+            print("ההתקנה לא הצליחה. צלם את החלון הזה ושלח לקלוד.\n%s" % e)
+            return 1
+        if target:
+            return subprocess.call([sys.executable, target, "--launch"])
+        print("מפעיל את הבוט, זה לוקח כמה שניות...", flush=True)
+    os.makedirs(DATA, exist_ok=True)
+    if "--launch" in sys.argv:
+        return launch()
+    if "--updated" in sys.argv:
+        return after_update()
     try:
         run()
     except Exception:
         log("הבוט נפל:\n" + traceback.format_exc())
         raise
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
